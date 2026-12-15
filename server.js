@@ -35,6 +35,34 @@ const server = http.createServer((req, res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
   catch { res.writeHead(400); return res.end('Bad request'); }
+
+  if (pathname === '/api/stations' && req.method === 'GET') {
+    const query = '[out:json][timeout:45];(node["amenity"="fuel"](54.55,55.65,54.95,56.25);way["amenity"="fuel"](54.55,55.65,54.95,56.25);relation["amenity"="fuel"](54.55,55.65,54.95,56.25););out center tags;';
+    const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+    let lastError = 'No Overpass endpoint available';
+    for (const endpoint of endpoints) {
+      try {
+        const upstream = await fetch(endpoint, {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','User-Agent':'ToplivoUfa/1.0 contact: admin'},
+          body: 'data=' + encodeURIComponent(query),
+          signal: AbortSignal.timeout(50000)
+        });
+        if (!upstream.ok) throw new Error('Overpass HTTP ' + upstream.status);
+        const body = await upstream.text();
+        const parsed = JSON.parse(body);
+        if (!Array.isArray(parsed.elements)) throw new Error('Invalid Overpass response');
+        res.writeHead(200, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});
+        return res.end(JSON.stringify(parsed));
+      } catch (error) {
+        lastError = error.message || String(error);
+      }
+    }
+    res.writeHead(502, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+    return res.end(JSON.stringify({error:'Не удалось получить данные OpenStreetMap',details:lastError}));
+  }
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
+  catch { res.writeHead(400); return res.end('Bad request'); }
   const file = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
   const target = path.resolve(root, file);
   if (!target.startsWith(root + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
