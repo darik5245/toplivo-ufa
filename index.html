@@ -61,10 +61,14 @@ function addMarkers(rows=all,fit=false){markers.forEach(m=>map.removeLayer(m));m
 async function load(){
  const b=$('refresh');b.disabled=true;b.textContent='Загрузка…';$('stations').innerHTML='<div class="loading">Получаем список АЗС…</div>';
  const query='[out:json][timeout:35];(node["amenity"="fuel"](54.55,55.65,54.95,56.25);way["amenity"="fuel"](54.55,55.65,54.95,56.25);relation["amenity"="fuel"](54.55,55.65,54.95,56.25););out center tags;';
- const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
  let data=null,lastErr='';
- for(const ep of endpoints){try{const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query)});if(!r.ok)throw Error('HTTP '+r.status);data=await r.json();break}catch(e){lastErr=e.message}}
- if(!data){$('stations').innerHTML='<div class="empty">Не удалось получить данные карты: '+esc(lastErr)+'. Попробуй обновить позже.</div>';$('mapcount').textContent='Нет соединения';b.disabled=false;b.textContent='↻ Обновить';return}
+ try {
+   const r=await fetch('/api/stations',{cache:'no-store'});
+   if(!r.ok){let detail='HTTP '+r.status;try{const err=await r.json();detail=err.details||err.error||detail}catch{}throw Error(detail)}
+   data=await r.json();
+   if(!Array.isArray(data.elements))throw Error('Сервер вернул некорректный список АЗС');
+ } catch(e) { lastErr=e.message||String(e); }
+ if(!data){$('stations').innerHTML='<div class="empty">Не удалось загрузить АЗС: '+esc(lastErr)+'. Нажми «Обновить» чуть позже.</div>';$('mapcount').textContent='Ошибка загрузки';$('total').textContent='—';$('updated').textContent='Ошибка загрузки данных';b.disabled=false;b.textContent='↻ Обновить';return}
  all=(data.elements||[]).map(e=>{const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(!lat||!lon)return null;return{id:String(e.type)+'-'+e.id,name:name(t),address:addr(t),operator:t.operator||'',brand:t.brand||'',phone:t.phone||t['contact:phone']||'',hours:t.opening_hours||'',fuels:fuelTags(t),lat,lon,tags:t}}).filter(Boolean);
  all.sort((a,b)=>a.name.localeCompare(b.name,'ru'));$('total').textContent=all.length;$('petrol').textContent=all.filter(s=>s.fuels.includes('Бензин')).length;$('diesel').textContent=all.filter(s=>s.fuels.includes('Дизель')).length;
  $('updated').textContent='Обновлено: '+new Date().toLocaleString('ru-RU');render();if(all.length){map.setView(center,11)}b.disabled=false;b.textContent='↻ Обновить';
