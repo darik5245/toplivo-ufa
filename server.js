@@ -10,7 +10,7 @@ if (!password) {
   process.exit(1);
 }
 const root = __dirname;
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const header = req.headers.authorization || '';
   const [scheme, encoded] = header.split(' ');
   let suppliedUser = '', suppliedPassword = '';
