@@ -37,14 +37,20 @@ const server = http.createServer(async (req, res) => {
   catch { res.writeHead(400); return res.end('Bad request'); }
 
   if (pathname === '/api/stations' && req.method === 'GET') {
-    const query = '[out:json][timeout:45];(node["amenity"="fuel"](54.55,55.65,54.95,56.25);way["amenity"="fuel"](54.55,55.65,54.95,56.25);relation["amenity"="fuel"](54.55,55.65,54.95,56.25););out center tags;';
-    const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+    const bbox = '(54.55,55.65,54.95,56.25)';
+    const query = '[out:json][timeout:45];(node["amenity"="fuel"]' + bbox + ';way["amenity"="fuel"]' + bbox + ';relation["amenity"="fuel"]' + bbox + ';);out center tags;';
+    const endpoints = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://overpass.private.coffee/api/interpreter'
+    ];
     let lastError = 'No Overpass endpoint available';
+    let emptyResponse = null;
     for (const endpoint of endpoints) {
       try {
         const upstream = await fetch(endpoint, {
           method: 'POST',
-          headers: {'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','User-Agent':'ToplivoUfa/1.0 contact: admin'},
+          headers: {'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','User-Agent':'ToplivoUfa/1.1'},
           body: 'data=' + encodeURIComponent(query),
           signal: AbortSignal.timeout(50000)
         });
@@ -52,11 +58,23 @@ const server = http.createServer(async (req, res) => {
         const body = await upstream.text();
         const parsed = JSON.parse(body);
         if (!Array.isArray(parsed.elements)) throw new Error('Invalid Overpass response');
+        console.log('[stations] endpoint=' + endpoint + ' elements=' + parsed.elements.length + (parsed.remark ? ' remark=' + parsed.remark : ''));
+        if (parsed.elements.length === 0) {
+          emptyResponse = parsed;
+          lastError = 'Источник вернул 0 объектов';
+          continue;
+        }
         res.writeHead(200, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});
         return res.end(JSON.stringify(parsed));
       } catch (error) {
         lastError = error.message || String(error);
+        console.error('[stations] endpoint failed:', endpoint, lastError);
       }
+    }
+    if (emptyResponse) {
+      console.warn('[stations] all available endpoints returned an empty result');
+      res.writeHead(200, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=60','X-Content-Type-Options':'nosniff'});
+      return res.end(JSON.stringify(emptyResponse));
     }
     res.writeHead(502, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
     return res.end(JSON.stringify({error:'Не удалось получить данные OpenStreetMap',details:lastError}));
