@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><meta name="description" content="Карта АЗС Уфы: расположение, типы топлива и проверка актуальности данных.">
+<title>ТОПЛИВО УФА — карта АЗС</title>
+<link rel="preconnect" href="https://unpkg.com"><link rel="preconnect" href="https://tile.openstreetmap.org">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#0b1117;--panel:#121c25;--panel2:#17232e;--line:#263746;--muted:#91a2b1;--text:#f2f6f9;--green:#47d7a0;--yellow:#f4c76a;--red:#f07878;--blue:#77baff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:auto;min-height:76px;padding:17px clamp(16px,3vw,34px);display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);background:#101820}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#38d49a,#148d75);display:grid;place-items:center;color:#071b17;font-size:23px;font-weight:900}.brand h1{font-size:18px;letter-spacing:.08em;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.header-right{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
+button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:10px 13px;font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}button:hover,.btn:hover{border-color:#4c7189}button.primary{background:#167e68;border-color:#1d9a7e;color:white;font-weight:650}button:disabled{opacity:.55;cursor:wait}
+main{padding:20px clamp(12px,2.4vw,28px) 28px;max-width:1700px;margin:auto}
+.notice{padding:12px 15px;border:1px solid #5b4b28;background:#2a2418;border-radius:12px;color:#f0d99f;font-size:13px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.stat .label{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:3px;font-weight:720}.stat small{color:var(--muted);font-size:11px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}.search{flex:1;min-width:190px;background:var(--panel);border:1px solid var(--line);border-radius:11px;color:var(--text);padding:11px 13px;font:inherit;outline:none}.search:focus{border-color:var(--blue)}select{background:var(--panel);border:1px solid var(--line);border-radius:11px;color:var(--text);padding:10px 12px;font:inherit}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.8fr);gap:14px;min-height:590px}.map-wrap,.list-wrap{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:590px}.map-head,.list-head{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.map-head b,.list-head b{font-size:14px}.map-head span,.list-head span{font-size:11px;color:var(--muted)}#map{height:530px;width:100%;background:#17242d}.list-body{height:530px;overflow:auto;padding:9px}
+.station{padding:13px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#14202a;cursor:pointer}.station:hover,.station.active{border-color:#4e9a87;background:#172b30}.station-top{display:flex;justify-content:space-between;gap:8px}.station h3{font-size:14px;margin:0 0 4px}.station p{font-size:12px;color:var(--muted);margin:0}.pill{font-size:10px;border-radius:20px;padding:4px 8px;white-space:nowrap;height:max-content;background:#293643;color:#c5d2dc}.pill.unknown{background:#34302a;color:#e6c982}.fuelrow{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.fuel{font-size:10px;color:#b9c9d4;background:#1e303d;border-radius:6px;padding:3px 6px}.detail{border-top:1px solid var(--line);margin-top:10px;padding-top:9px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.footer{margin-top:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}.sources{display:flex;gap:14px;flex-wrap:wrap}.sources a{color:var(--blue);text-decoration:none}.empty{padding:26px 15px;text-align:center;color:var(--muted);font-size:13px}.loading{padding:30px;text-align:center;color:var(--muted)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17232e;color:#eef4f7}.leaflet-popup-content{font:13px/1.5 system-ui}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.map-wrap{min-height:430px}#map{height:420px}.list-wrap{min-height:350px}.list-body{height:350px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){header{align-items:flex-start}.header-right span{display:none}.brand h1{font-size:15px}.stats{gap:8px}.stat{padding:11px}.stat strong{font-size:22px}.toolbar>*{width:100%}.toolbar button{width:auto;flex:1}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">₽</div><div><h1>ТОПЛИВО УФА</h1><p>Карта автозаправочных станций города</p></div></div><div class="header-right"><span id="updated">Данные ещё не загружены</span><button id="refresh" class="primary">↻ Обновить</button></div></header>
+<main>
+<div class="notice"><b>Важно о достоверности.</b> На карте показаны расположение АЗС и виды топлива из OpenStreetMap. Наличие топлива, цены и очереди не подтверждены напрямую АЗС — приложение не будет выдавать их за проверенные данные. Ссылки на агрегаторы приведены отдельно.</div>
+<section class="stats">
+<div class="stat"><div class="label">АЗС на карте</div><strong id="total">—</strong><small>Найдено в OpenStreetMap</small></div>
+<div class="stat"><div class="label">С бензином по тегам OSM</div><strong id="petrol">—</strong><small>Тип топлива указан в карте</small></div>
+<div class="stat"><div class="label">С дизелем по тегам OSM</div><strong id="diesel">—</strong><small>Тип топлива указан в карте</small></div>
+<div class="stat"><div class="label">Наличие подтверждено</div><strong>0</strong><small>Нет прямого подтверждения АЗС</small></div>
+</section>
+<div class="toolbar"><input id="search" class="search" placeholder="Поиск по названию или адресу…"><select id="fuelFilter"><option value="all">Все виды топлива</option><option value="petrol">Бензин</option><option value="diesel">Дизель</option><option value="lpg">Газ</option><option value="unknown">Тип не указан</option></select><button id="locate">◎ Где я</button></div>
+<div class="layout"><section class="map-wrap"><div class="map-head"><b>АЗС Уфы и пригорода</b><span id="mapcount">Загрузка карты…</span></div><div id="map"></div></section>
+<section class="list-wrap"><div class="list-head"><b>Список АЗС</b><span id="listcount">—</span></div><div class="list-body" id="stations"><div class="loading">Загружаем данные OpenStreetMap…</div></div></section></div>
+<div class="footer"><div>Источник расположения: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Карта © OpenStreetMap.</div><div class="sources"><a href="https://www.gdebenz.org/ufa" target="_blank" rel="noopener">ГдеБензин</a><a href="https://zabenzom.ru/ufa" target="_blank" rel="noopener">ЗаБензом</a><a href="https://benzinstatus.ru/ufa/" target="_blank" rel="noopener">БензинСтатус</a></div></div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);let all=[],markers=new Map(),map;
+const center=[54.735,55.958];map=L.map('map').setView(center,11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fuelTags(t){const f=(t.fuel||'').toLowerCase();let a=[];if(/92|95|98|100|octane/.test(f))a.push('Бензин');if(/diesel/.test(f))a.push('Дизель');if(/lpg|cng|газ/.test(f))a.push('Газ');if(/electric/.test(f))a.push('ЭЗС');return [...new Set(a)]}
+function addr(t){let x=[t['addr:street'],t['addr:housenumber'],t['addr:district']].filter(Boolean).join(', ');return x||t['addr:full']||t['addr:place']||t['addr:city']||'Адрес не указан в OSM'}
+function name(t){return t.name||t.brand||t.operator||'АЗС без названия'}
+function iconColor(){return '#42c99a'}
+function popup(s){return '<b>'+esc(s.name)+'</b><br>'+esc(s.address)+'<br><span style="color:#e6c982">Наличие и цены не подтверждены</span>'}
+function render(){
+ const q=$('search').value.trim().toLowerCase(),f=$('fuelFilter').value;
+ const rows=all.filter(s=>(!q||(s.name+' '+s.address).toLowerCase().includes(q))&&(f==='all'||(f==='unknown'&&!s.fuels.length)||(f==='petrol'&&s.fuels.includes('Бензин'))||(f==='diesel'&&s.fuels.includes('Дизель'))||(f==='lpg'&&s.fuels.includes('Газ'))));
+ $('listcount').textContent=rows.length+' из '+all.length;$('mapcount').textContent=rows.length+' объектов';
+ $('stations').innerHTML=rows.length?rows.map(s=>'<article class="station" data-id="'+s.id+'"><div class="station-top"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.address)+'</p></div><span class="pill unknown">Нет данных о наличии</span></div><div class="fuelrow">'+(s.fuels.length?s.fuels.map(v=>'<span class="fuel">'+esc(v)+'</span>').join(''):'<span class="fuel">Топливо не указано</span>')+'</div><div class="detail"><span>Цены: нет подтверждённых данных</span><span>OSM</span></div></article>').join(''):'<div class="empty">Ничего не найдено. Измени запрос или фильтр.</div>';
+ document.querySelectorAll('.station').forEach(el=>el.addEventListener('click',()=>focus(el.dataset.id)));
+}
+function focus(id){const s=all.find(x=>x.id===id);if(!s)return;map.setView([s.lat,s.lon],16);const m=markers.get(id);if(m)m.openPopup();document.querySelectorAll('.station').forEach(e=>e.classList.toggle('active',e.dataset.id===id))}
+function addMarkers(){markers.forEach(m=>map.removeLayer(m));markers.clear();all.forEach(s=>{const m=L.circleMarker([s.lat,s.lon],{radius:7,color:'#071b17',weight:1,fillColor:iconColor(),fillOpacity:.95}).addTo(map).bindPopup(popup(s));markers.set(s.id,m)});if(all.length){const group=L.featureGroup([...markers.values()]);map.fitBounds(group.getBounds().pad(.08),{maxZoom:12})}}
+async function load(){
+ const b=$('refresh');b.disabled=true;b.textContent='Загрузка…';$('stations').innerHTML='<div class="loading">Получаем список АЗС…</div>';
+ const query='[out:json][timeout:35];(node["amenity"="fuel"](54.55,55.65,54.95,56.25);way["amenity"="fuel"](54.55,55.65,54.95,56.25);relation["amenity"="fuel"](54.55,55.65,54.95,56.25););out center tags;';
+ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+ let data=null,lastErr='';
+ for(const ep of endpoints){try{const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query)});if(!r.ok)throw Error('HTTP '+r.status);data=await r.json();break}catch(e){lastErr=e.message}}
+ if(!data){$('stations').innerHTML='<div class="empty">Не удалось получить данные карты: '+esc(lastErr)+'. Попробуй обновить позже.</div>';$('mapcount').textContent='Нет соединения';b.disabled=false;b.textContent='↻ Обновить';return}
+ all=(data.elements||[]).map(e=>{const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(!lat||!lon)return null;return{id:String(e.type)+'-'+e.id,name:name(t),address:addr(t),fuels:fuelTags(t),lat,lon,tags:t}}).filter(Boolean);
+ all.sort((a,b)=>a.name.localeCompare(b.name,'ru'));$('total').textContent=all.length;$('petrol').textContent=all.filter(s=>s.fuels.includes('Бензин')).length;$('diesel').textContent=all.filter(s=>s.fuels.includes('Дизель')).length;
+ $('updated').textContent='Обновлено: '+new Date().toLocaleString('ru-RU');addMarkers();render();b.disabled=false;b.textContent='↻ Обновить';
+}
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('fuelFilter').addEventListener('change',render);
+$('locate').addEventListener('click',()=>{if(!navigator.geolocation){alert('Геолокация не поддерживается браузером');return}navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],14),()=>alert('Не удалось получить геолокацию. Разреши доступ в настройках браузера.'))});
+load();
+})();
+</script></body></html>
