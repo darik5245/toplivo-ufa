@@ -40,9 +40,10 @@ const server = http.createServer(async (req, res) => {
     const bbox = '(54.55,55.65,54.95,56.25)';
     const query = '[out:json][timeout:45];(node["amenity"="fuel"]' + bbox + ';way["amenity"="fuel"]' + bbox + ';relation["amenity"="fuel"]' + bbox + ';);out center tags;';
     const endpoints = [
+      'https://ovp.dresel.systems/api/interpreter',
+      'https://overpass.private.coffee/api/interpreter',
       'https://overpass-api.de/api/interpreter',
-      'https://overpass.kumi.systems/api/interpreter',
-      'https://overpass.private.coffee/api/interpreter'
+      'https://overpass.kumi.systems/api/interpreter'
     ];
     let lastError = 'No Overpass endpoint available';
     let emptyResponse = null;
@@ -56,6 +57,7 @@ const server = http.createServer(async (req, res) => {
         });
         if (!upstream.ok) throw new Error('Overpass HTTP ' + upstream.status);
         const body = await upstream.text();
+        if (!body.trim().startsWith('{')) throw new Error('Ответ не JSON: HTTP ' + upstream.status + ', ' + body.slice(0, 180).replace(/\\s+/g, ' '));
         const parsed = JSON.parse(body);
         if (!Array.isArray(parsed.elements)) throw new Error('Invalid Overpass response');
         console.log('[stations] endpoint=' + endpoint + ' elements=' + parsed.elements.length + (parsed.remark ? ' remark=' + parsed.remark : ''));
