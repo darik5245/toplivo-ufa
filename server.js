@@ -29,10 +29,12 @@ const server = http.createServer((req, res) => {
   const userOk = a.length === b.length && crypto.timingSafeEqual(a, b);
   const passOk = c.length === d.length && crypto.timingSafeEqual(c, d);
   if (!userOk || !passOk) {
-    res.writeHead(401, {'WWW-Authenticate': 'Basic realm="ТОПЛИВО УФА", charset="UTF-8"', 'Cache-Control':'no-store'});
+    res.writeHead(401, {'WWW-Authenticate': 'Basic realm="Ufa Fuel Map"', 'Cache-Control':'no-store'});
     return res.end('Требуется авторизация');
   }
-  const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
+  catch { res.writeHead(400); return res.end('Bad request'); }
   const file = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
   const target = path.resolve(root, file);
   if (!target.startsWith(root + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
