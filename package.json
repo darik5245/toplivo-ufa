@@ -1,0 +1,1 @@
+{"name":"toplivo-ufa","version":"1.0.0","private":true,"description":"Password-protected Ufa fuel station map","scripts":{"start":"node server.js"},"engines":{"node":">=20"}}
