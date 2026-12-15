@@ -42,9 +42,9 @@ main{padding:20px clamp(12px,2.4vw,28px) 28px;max-width:1700px;margin:auto}
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);let all=[],markers=new Map(),map;
-const center=[54.735,55.958];map=L.map('map').setView(center,11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const center=[54.735,55.958];map=L.map('map',{attributionControl:false}).setView(center,11);L.control.attribution({prefix:false}).addTo(map);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function fuelTags(t){const f=(t.fuel||'').toLowerCase();let a=[];if(/92|95|98|100|octane/.test(f))a.push('Бензин');if(/diesel/.test(f))a.push('Дизель');if(/lpg|cng|газ/.test(f))a.push('Газ');if(/electric/.test(f))a.push('ЭЗС');return [...new Set(a)]}
+function fuelTags(t){const f=(t.fuel||'').toLowerCase(),keys=Object.keys(t).filter(k=>k.startsWith('fuel:')&&/^(yes|designated|1)$/i.test(String(t[k])));let a=[];if(/petrol|gasoline|92|95|98|100|octane/.test(f)||keys.some(k=>/octane|petrol|gasoline/.test(k)))a.push('Бензин');if(/diesel/.test(f)||keys.some(k=>/diesel/.test(k)))a.push('Дизель');if(/lpg|cng|газ/.test(f)||keys.some(k=>/lpg|cng/.test(k)))a.push('Газ');if(/electric/.test(f)||keys.some(k=>/electric/.test(k)))a.push('ЭЗС');return [...new Set(a)]}
 function addr(t){let x=[t['addr:street'],t['addr:housenumber'],t['addr:district']].filter(Boolean).join(', ');return x||t['addr:full']||t['addr:place']||t['addr:city']||'Адрес не указан в OSM'}
 function name(t){return t.name||t.brand||t.operator||'АЗС без названия'}
 function iconColor(){return '#42c99a'}
@@ -53,11 +53,11 @@ function render(){
  const q=$('search').value.trim().toLowerCase(),f=$('fuelFilter').value;
  const rows=all.filter(s=>(!q||(s.name+' '+s.address).toLowerCase().includes(q))&&(f==='all'||(f==='unknown'&&!s.fuels.length)||(f==='petrol'&&s.fuels.includes('Бензин'))||(f==='diesel'&&s.fuels.includes('Дизель'))||(f==='lpg'&&s.fuels.includes('Газ'))));
  $('listcount').textContent=rows.length+' из '+all.length;$('mapcount').textContent=rows.length+' объектов';
- $('stations').innerHTML=rows.length?rows.map(s=>'<article class="station" data-id="'+s.id+'"><div class="station-top"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.address)+'</p></div><span class="pill unknown">Нет данных о наличии</span></div><div class="fuelrow">'+(s.fuels.length?s.fuels.map(v=>'<span class="fuel">'+esc(v)+'</span>').join(''):'<span class="fuel">Топливо не указано</span>')+'</div><div class="detail"><span>Цены: нет подтверждённых данных</span><span>OSM</span></div></article>').join(''):'<div class="empty">Ничего не найдено. Измени запрос или фильтр.</div>';
+ addMarkers(rows);$('stations').innerHTML=rows.length?rows.map(s=>'<article class="station" data-id="'+s.id+'"><div class="station-top"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.address)+'</p></div><span class="pill unknown">Нет данных о наличии</span></div><div class="fuelrow">'+(s.fuels.length?s.fuels.map(v=>'<span class="fuel">'+esc(v)+'</span>').join(''):'<span class="fuel">Топливо не указано</span>')+'</div><div class="detail"><span>Цены: нет подтверждённых данных</span><span>OSM</span></div></article>').join(''):'<div class="empty">Ничего не найдено. Измени запрос или фильтр.</div>';
  document.querySelectorAll('.station').forEach(el=>el.addEventListener('click',()=>focus(el.dataset.id)));
 }
 function focus(id){const s=all.find(x=>x.id===id);if(!s)return;map.setView([s.lat,s.lon],16);const m=markers.get(id);if(m)m.openPopup();document.querySelectorAll('.station').forEach(e=>e.classList.toggle('active',e.dataset.id===id))}
-function addMarkers(){markers.forEach(m=>map.removeLayer(m));markers.clear();all.forEach(s=>{const m=L.circleMarker([s.lat,s.lon],{radius:7,color:'#071b17',weight:1,fillColor:iconColor(),fillOpacity:.95}).addTo(map).bindPopup(popup(s));markers.set(s.id,m)});if(all.length){const group=L.featureGroup([...markers.values()]);map.fitBounds(group.getBounds().pad(.08),{maxZoom:12})}}
+function addMarkers(rows=all,fit=false){markers.forEach(m=>map.removeLayer(m));markers.clear();rows.forEach(s=>{const m=L.circleMarker([s.lat,s.lon],{radius:7,color:'#071b17',weight:1,fillColor:iconColor(),fillOpacity:.95}).addTo(map).bindPopup(popup(s));markers.set(s.id,m)});if(fit&&rows.length){const group=L.featureGroup([...markers.values()]);map.fitBounds(group.getBounds().pad(.08),{maxZoom:12})}}
 async function load(){
  const b=$('refresh');b.disabled=true;b.textContent='Загрузка…';$('stations').innerHTML='<div class="loading">Получаем список АЗС…</div>';
  const query='[out:json][timeout:35];(node["amenity"="fuel"](54.55,55.65,54.95,56.25);way["amenity"="fuel"](54.55,55.65,54.95,56.25);relation["amenity"="fuel"](54.55,55.65,54.95,56.25););out center tags;';
@@ -67,7 +67,7 @@ async function load(){
  if(!data){$('stations').innerHTML='<div class="empty">Не удалось получить данные карты: '+esc(lastErr)+'. Попробуй обновить позже.</div>';$('mapcount').textContent='Нет соединения';b.disabled=false;b.textContent='↻ Обновить';return}
  all=(data.elements||[]).map(e=>{const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(!lat||!lon)return null;return{id:String(e.type)+'-'+e.id,name:name(t),address:addr(t),fuels:fuelTags(t),lat,lon,tags:t}}).filter(Boolean);
  all.sort((a,b)=>a.name.localeCompare(b.name,'ru'));$('total').textContent=all.length;$('petrol').textContent=all.filter(s=>s.fuels.includes('Бензин')).length;$('diesel').textContent=all.filter(s=>s.fuels.includes('Дизель')).length;
- $('updated').textContent='Обновлено: '+new Date().toLocaleString('ru-RU');addMarkers();render();b.disabled=false;b.textContent='↻ Обновить';
+ $('updated').textContent='Обновлено: '+new Date().toLocaleString('ru-RU');render();if(all.length){map.setView(center,11)}b.disabled=false;b.textContent='↻ Обновить';
 }
 $('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('fuelFilter').addEventListener('change',render);
 $('locate').addEventListener('click',()=>{if(!navigator.geolocation){alert('Геолокация не поддерживается браузером');return}navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],14),()=>alert('Не удалось получить геолокацию. Разреши доступ в настройках браузера.'))});
